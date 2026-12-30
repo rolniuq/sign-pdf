@@ -258,13 +258,19 @@ function placeAt(line) {
     const x = slot.x + textWidth(slot.text.slice(0, m.index), 1) * k;
     const w = textWidth(m[0], 1) * k;
     const box = { x: x - 0.3, y: slot.base - slot.size * 0.8, w: w + 0.8, h: slot.size * 1.05 };
-    state.date = { page: line.page, x, base: slot.base, size: slot.size, cover: { ...box, color: colorAt(line.page, box) } };
+    state.date = { page: line.page, x, slotW: w, base: slot.base, size: slot.size, cover: { ...box, color: colorAt(line.page, box) } };
   } else {
     state.date = { page: line.page, x: line.x, base: line.base + line.size * 1.4, size: line.size, cover: null };
   }
   $('size').value = state.date.size;
   draw();
   state.pages[line.page].svg.querySelector('.item')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+// Left edge of the date: centred in the dotted slot when there is one and it fits.
+function dateX() {
+  const d = state.date;
+  return d.x + Math.max(0, ((d.slotW || 0) - textWidth($('date').value, d.size)) / 2);
 }
 
 // Most common pixel in the area = its background colour.
@@ -438,8 +444,8 @@ function draw() {
       el('rect', { x: c.x, y: c.y, width: c.w, height: c.h, fill: `rgb(${c.color})`, 'pointer-events': 'none' }, svg);
     }
     const g = el('g', { class: 'item', tabindex: 0, 'data-kind': 'date', role: 'img', 'aria-label': 'Date, use arrow keys to move' }, svg);
-    el('text', { x: date.x, y: date.base, 'font-size': date.size, 'font-family': 'Arimo' }, g).textContent = text;
-    el('rect', { class: 'box', x: date.x - 1, y: date.base - date.size, width: textWidth(text, date.size) + 2, height: date.size * 1.3 }, g);
+    el('text', { x: dateX(), y: date.base, 'font-size': date.size, 'font-family': 'Arimo' }, g).textContent = text;
+    el('rect', { class: 'box', x: dateX() - 1, y: date.base - date.size, width: textWidth(text, date.size) + 2, height: date.size * 1.3 }, g);
     drag(g, svg, (dx, dy) => { date.x += dx; date.base += dy; });
   }
   if (place) {
@@ -494,7 +500,7 @@ async function save() {
       if (c && $('cover').checked) page.drawRectangle({ ...at(date.page, c.x, c.y + c.h), width: c.w, height: c.h, color: rgb(...c.color.map(v => v / 255)) });
       doc.registerFontkit(fontkit);
       const font = await doc.embedFont(FONT64, { subset: false });
-      page.drawText(text, { ...at(date.page, date.x, date.base), size: date.size, font });
+      page.drawText(text, { ...at(date.page, dateX(), date.base), size: date.size, font });
     }
     const b = sigBox(), image = await doc.embedPng(sig.url);
     doc.getPage(place.page).drawImage(image, { ...at(place.page, b.x, b.y + b.h), width: b.w, height: b.h });
