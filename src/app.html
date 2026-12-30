@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- No network access at all: files never leave this machine. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; connect-src data: blob:">
+<title>Sign PDF</title>
+<style>
+@font-face{font-family:Arimo;src:url(data:font/ttf;base64,__FONT__)}
+:root{color-scheme:light;--ink:#1c2733;--mute:#5d6b7a;--line:#d5dbe2;--blue:#1f4fbf;--desk:#e4e8ed}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100vh;display:grid;grid-template-columns:320px 1fr;font:15px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--desk)}
+aside{background:#fff;border-right:1px solid var(--line);padding:20px;overflow:auto;display:flex;flex-direction:column;gap:20px}
+h1{font-size:20px;margin:0}
+h2{font-size:15px;margin:0 0 8px}
+p{margin:0}.mute{color:var(--mute);font-size:13px}
+.pick{display:block;border:1px dashed #9aa7b5;border-radius:8px;padding:12px;cursor:pointer;overflow-wrap:anywhere}
+.pick:hover,.pick:focus-within{border-color:var(--blue);background:#f4f7fe}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+#preview{display:block;max-width:100%;max-height:90px;margin:12px auto}
+.row{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:8px;margin-top:8px}
+input[type=text],select{width:100%;font:inherit;padding:6px 8px;border:1px solid #9aa7b5;border-radius:6px;background:#fff;color:inherit}
+input[type=range]{width:100%;accent-color:var(--blue)}
+label.check{display:flex;gap:8px;align-items:center;margin-top:8px}
+#names{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+button{font:inherit;cursor:pointer;border-radius:6px}
+#names button{text-align:left;padding:7px 10px;background:#fff;border:1px solid var(--line);color:inherit}
+#names button:hover{border-color:var(--blue)}
+#names button[aria-pressed=true]{border-color:var(--blue);background:#eaf0fd}
+.foot{position:sticky;bottom:-20px;margin:auto -20px -20px;padding:12px 20px 16px;background:#fff;border-top:1px solid var(--line)}
+#save{padding:11px;background:var(--blue);color:#fff;border:0;font-weight:600;width:100%}
+#save:disabled{background:#a9b4c1;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#msg{font-size:14px;margin-top:8px}#msg.err{color:#a61b1b}#msg.ok{color:#17653a}
+main{overflow:auto;padding:24px}
+#empty{height:100%;display:grid;place-content:center;text-align:center;color:var(--mute)}
+.page{position:relative;margin:0 auto 20px;background:#fff;box-shadow:0 1px 4px #0003}
+.page canvas,.page svg{position:absolute;inset:0;width:100%;height:100%}
+.page svg{cursor:crosshair;touch-action:none}
+.item{cursor:move;outline:none}
+.item .box{fill:transparent;stroke:var(--blue);stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;opacity:.45}
+.item:hover .box,.item:focus .box{opacity:1}
+.item .grip{fill:var(--blue);cursor:nwse-resize}
+body.drag main{outline:3px solid var(--blue);outline-offset:-3px}
+@media(max-width:760px){body{display:block;height:auto}aside{border:0}}
+</style>
+</head>
+<body>
+<aside>
+  <div><h1>Sign PDF</h1><p class="mute">Your files stay on this device. Nothing is uploaded.</p></div>
+  <section>
+    <h2>PDF file</h2>
+    <label class="pick"><input type="file" id="pdf" accept="application/pdf,.pdf"><span id="pdfName">Choose or drop a PDF</span></label>
+  </section>
+  <section>
+    <h2>Signature</h2>
+    <label class="pick"><input type="file" id="sig" accept="image/*"><span id="sigName">Choose or drop a signature image</span></label>
+    <div id="sigOpts" hidden>
+      <img id="preview" alt="Signature with the background removed">
+      <div class="row"><label for="bold">Thickness</label><input type="range" id="bold" min="0" max="5" step="0.5" value="0"></div>
+      <div class="row"><label for="sens">Clean-up</label><input type="range" id="sens" min="10" max="110" step="5" value="30"></div>
+      <div class="row"><label for="color">Ink colour</label><select id="color"><option value="">From image</option><option value="#000000">Black</option><option value="#1a2f8f">Blue</option></select></div>
+    </div>
+  </section>
+  <section id="who" hidden>
+    <h2>Where to sign</h2>
+    <input type="text" id="find" placeholder="Find a name in the PDF" aria-label="Find a name in the PDF">
+    <div id="names"></div>
+    <p class="mute" style="margin-top:8px">Or click the spot to sign on the page.</p>
+  </section>
+  <section>
+    <h2>Date</h2>
+    <input type="text" id="date" aria-label="Date">
+    <label class="check"><input type="checkbox" id="useDate" checked> Add the date</label>
+    <label class="check"><input type="checkbox" id="cover" checked> Cover the dotted placeholder</label>
+    <div class="row"><label for="size">Text size</label><input type="range" id="size" min="5" max="20" step="0.1" value="10"></div>
+  </section>
+  <div class="foot"><button id="save" disabled>Download signed PDF</button><p id="msg" role="status"></p></div>
+</aside>
+<main id="pages"><div id="empty"><p>Drop a PDF and a signature image here.</p></div></main>
+<script>__LIBS__</script>
+<script>__APP__</script>
+</body>
+</html>
